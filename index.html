@@ -95,7 +95,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 .chip b{font-variant-numeric:tabular-nums;font-weight:600}
 .chip.me{background:var(--accs);box-shadow:inset 0 -3px 0 var(--acc)}
 .chip.off{opacity:.4}
-.chip svg{color:var(--acc)}
+.chip>svg{color:var(--acc)}
 #snd{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:20px;z-index:3}
 .tr2{display:flex;gap:8px}
 #snd[hidden]{display:none}
@@ -210,6 +210,18 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 .mine b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mine small{color:var(--ink2);font-size:15px}
 .cl:empty{display:none}
+.tl2{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}
+.tl2 .lb{font-size:13px;color:var(--ink2);font-weight:600;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.tl2 .lb.ok{color:var(--ok)}
+.gs{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+.gs span{--s:2px;font-size:14px;font-weight:600;padding:4px 10px 6px;background:var(--fill);color:var(--ink2);clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+.gs span.ok{background:var(--ok);color:#fff}
+.stk{display:inline-flex;align-items:center;gap:3px;color:#FF9500;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.stk svg{display:block}
+.stk .f2{animation:fl2 .44s steps(1) infinite}.stk .f1{animation:fl1 .44s steps(1) infinite}
+@keyframes fl1{50%{opacity:0}}@keyframes fl2{0%{opacity:0}50%{opacity:1}}
+.it .tg{display:flex;gap:4px}
+#x.arm{background:var(--acc);color:#fff}
 </style>
 
 <style>
@@ -250,7 +262,7 @@ const ms=k=>(S&&S.cfg?S.cfg[k]:{pick:10,play:10,guess:15}[k])*1000;
 const PREFIX='tune-om4rk-room-';
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const COLORS=['#FF2D55','#FF9500','#34C759','#007AFF','#AF52DE','#5AC8FA','#FFB800','#FF3B30','#30B0C7','#A2845E','#5856D6','#00C7BE'];
-const C=339.29;
+const C=339.29,TURNS=[3,6,9];
 
 /* ===== Utils ===== */
 const $=s=>document.querySelector(s);
@@ -268,14 +280,23 @@ const secs=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
 const pxs=(b,k=2)=>{const r=b.split('|');return `<svg viewBox="0 0 ${r[0].length} ${r.length}" width="${r[0].length*k}" height="${r.length*k}" shape-rendering="crispEdges" aria-hidden="true">${r.map((row,y)=>[...row].map((c,x)=>c==='#'?`<rect x="${x}" y="${y}" width="1" height="1" fill="currentColor"/>`:'').join('')).join('')}</svg>`};
 const IC={x:'#.....#|##...##|.##.##.|..###..|.##.##.|##...##|#.....#',up:'...#...|..###..|.#####.|##.#.##|...#...|...#...|...#...',ok:'.......##|......##.|##...##..|.##.##...|..###....|...#.....',srch:'.###....|#...#...|#...#...|#...#...|.####...|....##..|.....##.|......##',note:'..####|..#..#|..#..#|..#..#|###.##|###.##|.#..#.',on:'...#..#..|..##...#.|####.#..#|####.#..#|####.#..#|..##...#.|...#..#..',off:'...#.....|..##.....|####.#.#.|####..#..|####.#.#.|..##.....|...#.....',gear:'....###....|.##.###.##.|.#########.|..##...##..|###.....###|###.....###|###.....###|..##...##..|.#########.|.##.###.##.|....###....'};
 const NOTE=pxs(IC.note,2);
+const FIRE=[['....r....','...ror...','...ror.r.','..royr.or','.royyoror','.royyyoor','royyyyor.','royyyyyor','.royyyor.','..rrrrr..'],['....r....','...ror...','.r.ror...','ro.ryor..','rorooyor.','rooyyyor.','.royyyyor','royyyyyor','.royyyor.','..rrrrr..']];
+const FC={r:'#FF3B30',o:'#FF9500',y:'#FFD60A'};
+const fireSvg=(()=>{const g=(f,c)=>`<g class="${c}">${f.map((row,y)=>[...row].map((ch,x)=>FC[ch]?`<rect x="${x}" y="${y}" width="1" height="1" fill="${FC[ch]}"/>`:'').join('')).join('')}</g>`;return `<svg viewBox="0 0 9 10" width="14" height="16" shape-rendering="crispEdges" aria-hidden="true">${g(FIRE[0],'f1')}${g(FIRE[1],'f2')}</svg>`})();
+const fire=n=>n>=2?`<span class="stk" title="${n} acertos seguidos">${fireSvg}<b>${n}</b></span>`:'';
 let toastT=0;
 function toast(t){SFX.err();const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),Math.max(2600,t.length*70))}
 
 /* ===== Texto / validação ===== */
 function clean(t){const s=String(t||'');const c=s.replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').replace(/\s+-\s+.*$/,'').replace(/\s+(feat|ft)\.?\s.*$/i,'').trim();return c||s.trim()}
-function norm(t){return clean(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+const fold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' e ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function norm(t){return fold(clean(t))}
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
-function match(g,ans){const a=norm(ans),b=norm(g);if(!a||!b)return false;if(a===b||a.replace(/ /g,'')===b.replace(/ /g,''))return true;return 1-lev(a,b)/Math.max(a.length,b.length)>=.85}
+const sim=(a,b)=>{if(!a||!b)return false;const x=a.replace(/ /g,''),y=b.replace(/ /g,'');if(x===y)return true;if(x.length<4)return false;const tol=x.length<7?1:x.length<14?2:Math.floor(x.length*.18);return lev(x,y)<=tol};
+const noArt=t=>t.replace(/^(the|a|o|os|as|el|la|los|las|le|les) /,'');
+function match(g,ans){const b=fold(g);if(!b)return false;return [norm(ans),fold(ans)].some(a=>a&&(sim(a,b)||sim(noArt(a),noArt(b))))}
+function matchArtist(g,art){const b=fold(g);if(!b)return false;const parts=[art,...String(art||'').split(/\s*(?:,|&|\/|\bx\b|\be\b|\band\b|\bfeat\.?|\bft\.?)\s*/i)].map(fold).filter(Boolean);return parts.some(a=>sim(a,b)||sim(noArt(a),noArt(b)))}
+function hasWords(h,n){return n&&(' '+h+' ').includes(' '+n+' ')}
 
 /* ===== Música (Deezer) ===== */
 let jn=0;
@@ -355,8 +376,8 @@ function onMsg(m){if(!m||typeof m!=='object')return;switch(m.t){
   case 'audio':playAt(m);break;
   case 'stop':stopAudio();break;
   case 'wrong':wrong();break;
-  case 'right':right(m.pts);break;
-  case 'autopick':autoPick();break;
+  case 'right':right(m);break;
+  case 'skip':toast(m.name+' não escolheu a tempo. Próximo DJ!');break;
   case 'reject':toast(m.why||'Não foi possível entrar');leave();break}}
 function send(m){if(isHost)hostIn(m,me.id);else if(conn&&conn.open)conn.send(m)}
 function to(id,m){if(id===me.id)onMsg(m);else{const c=conns.get(id);c&&c.open&&c.send(m)}}
@@ -367,52 +388,69 @@ function syncClock(){let best=Infinity,n=0;clockCb=m=>{const t=Date.now(),rtt=t-
 /* ===== Host ===== */
 const clearT=()=>{H.t.forEach(clearTimeout);H.t=[]};
 const later=(f,ms)=>H.t.push(setTimeout(f,Math.max(0,ms)));
-const online=()=>S.players.filter(p=>p.on);
-function hostIn(m,from){if(!m||typeof m!=='object'||!S)return;const P=S.players,p=P.find(x=>x.id===from);switch(m.t){
+const online=()=>S.players;const seen=new Map();
+function hostIn(m,from){if(!m||typeof m!=='object'||!S)return;seen.set(from,Date.now());const P=S.players,p=P.find(x=>x.id===from);switch(m.t){
+  case 'hb':break;
+  case 'bye':{const c=conns.get(from);drop(from);try{c&&c.close()}catch{}break}
   case 'ping':to(from,{t:'pong',c:m.c,h:Date.now()});break;
   case 'join':{
     if(S.phase!=='lobby'&&S.phase!=='end'){to(from,{t:'reject',why:'Partida em andamento'});setTimeout(()=>{const c=conns.get(from);c&&c.close()},400);return}
     if(P.length>=12){to(from,{t:'reject',why:'Sala cheia'});return}
-    if(!p)P.push({id:from,name:String(m.name||'').trim().slice(0,16)||'Jogador',pic:pic(m.pic),score:0,color:COLORS[S.ci++%COLORS.length],on:true});
+    if(!p)P.push({id:from,name:String(m.name||'').trim().slice(0,16)||'Jogador',pic:pic(m.pic),score:0,streak:0,color:COLORS[S.ci++%COLORS.length],on:true});
     push();break}
-  case 'turns':if(from===me.id&&S.phase==='lobby'){S.turns=Math.min(3,Math.max(1,m.v|0));push()}break;
+  case 'turns':if(from===me.id&&S.phase==='lobby'&&TURNS.includes(m.v|0)){S.turns=m.v|0;push()}break;
   case 'cfg':{const d=CFG.find(x=>x.k===m.k);if(from!==me.id||S.phase!=='lobby'||!d)return;S.cfg[d.k]=Math.min(d.max,Math.max(d.min,S.cfg[d.k]+(m.d>0?d.step:-d.step)));
     if(S.cfg.guess<S.cfg.play){if(d.k==='guess')S.cfg.guess=S.cfg.play;else S.cfg.guess=S.cfg.play}push();break}
   case 'start':if(from===me.id&&(S.phase==='lobby'))startGame();break;
-  case 'again':if(from===me.id&&S.phase==='end'){S.players=online();S.players.forEach(x=>x.score=0);Object.assign(S,{phase:'lobby',round:0,total:0,dj:null,correct:[],reveal:null});push()}break;
+  case 'again':if(from===me.id&&S.phase==='end'){S.players.forEach(x=>{x.score=0;x.streak=0});Object.assign(S,{phase:'lobby',round:0,total:0,dj:null,correct:[],reveal:null});push()}break;
   case 'pick':if(S.phase==='pick'&&from===S.dj&&m.track)beginPlay(m.track);break;
   case 'guess':guess(from,String(m.g||'').slice(0,80));break}}
-function startGame(){const on=online();if(on.length<2)return;S.players=on;on.forEach(p=>p.score=0);const ids=on.map(p=>p.id),order=[];for(let i=0;i<S.turns;i++)order.push(...shuffle(ids.slice()));S.order=order;S.total=order.length;S.round=0;nextRound()}
-function nextRound(){clearT();if(online().length<2)return endGame();S.round++;if(S.round>S.total)return endGame();
-  const dj=S.order[S.round-1];if(!S.players.find(p=>p.id===dj&&p.on))return nextRound();
-  const r=S.round;Object.assign(S,{phase:'pick',dj,endsAt:Date.now()+ms('pick'),startAt:0,mask:'',correct:[],reveal:null});push();
-  later(()=>{if(S.phase!=='pick'||S.round!==r)return;to(dj,{t:'autopick'});
-    later(async()=>{if(S.phase!=='pick'||S.round!==r)return;try{const l=await Music.top();if(S.phase==='pick'&&S.round===r&&l.length)beginPlay(rnd(l));else if(S.phase==='pick'&&S.round===r)nextRound()}catch{if(S.phase==='pick'&&S.round===r)nextRound()}},3500)},ms('pick'))}
+function startGame(){const on=online();if(on.length<2)return;on.forEach(p=>{p.score=0;p.streak=0});S.order=shuffle(on.map(p=>p.id));S.djPos=-1;S.total=S.turns;S.round=0;H.skips=0;nextRound()}
+function nextDj(){const n=S.order.length;for(let k=1;k<=n;k++){const i=(S.djPos+k)%n,id=S.order[i];if(S.players.some(p=>p.id===id)){S.djPos=i;return id}}return null}
+function nextRound(){clearT();if(online().length<2||S.round>=S.total)return endGame();S.round++;startPick()}
+function startPick(){clearT();if(online().length<2)return endGame();const dj=nextDj();if(!dj)return endGame();
+  const r=S.round;Object.assign(S,{phase:'pick',dj,endsAt:Date.now()+ms('pick'),startAt:0,mask:'',mask2:'',correct:[],reveal:null});push();
+  later(()=>{if(S.phase!=='pick'||S.round!==r||S.dj!==dj)return;const p=S.players.find(x=>x.id===dj);bcast({t:'skip',name:p?p.name:'O DJ'});
+    H.skips=(H.skips||0)+1;if(H.skips>=online().length)return endGame();startPick()},ms('pick')+600)}
 function beginPlay(tr){if(!/^https:\/\/[a-z0-9.-]+\.dzcdn\.net\//i.test(tr.preview||''))return;clearT();
   const track={title:String(tr.title||'').slice(0,120),artist:String(tr.artist||'').slice(0,80),cover:String(tr.big||tr.cover||'').slice(0,300),preview:tr.preview};
   const chars=[...clean(track.title)],letters=chars.map((c,i)=>/[\p{L}\p{N}]/u.test(c)?i:-1).filter(i=>i>=0);
-  Object.assign(H,{track,chars,hidden:new Set(letters),max:Math.floor(letters.length*.4),rev:0});
+  const chars2=[...String(track.artist)],letters2=chars2.map((c,i)=>/[\p{L}\p{N}]/u.test(c)?i:-1).filter(i=>i>=0);
+  Object.assign(H,{track,chars,hidden:new Set(letters),max:Math.floor(letters.length*.4),rev:0,chars2,hidden2:new Set(letters2),max2:Math.floor(letters2.length*.4),rev2:0});H.skips=0;
   const dur=ms('play'),tot=ms('guess'),every=tot/5,off=+(Math.random()*Math.max(0,29.5-dur/1000)).toFixed(2),at=Date.now()+LEAD_MS;
-  Object.assign(S,{phase:'play',startAt:at,endsAt:at+tot,mask:mask(),correct:[]});
+  Object.assign(S,{phase:'play',startAt:at,endsAt:at+tot,mask:mask(),mask2:mask2(),correct:[]});
   push();bcast({t:'audio',url:track.preview,off,at,dur});
   for(let k=1;k*every<tot;k++)later(revealOne,at-Date.now()+k*every);
   later(endRound,at-Date.now()+tot)}
-const mask=()=>H.chars.map((c,i)=>H.hidden.has(i)?'_':c).join('');
-function revealOne(){if(S.phase!=='play'||H.rev>=H.max||!H.hidden.size)return;const i=rnd([...H.hidden]);H.hidden.delete(i);H.rev++;S.mask=mask();push()}
-function guess(from,g){if(S.phase!=='play'||from===S.dj||!g)return;if(S.correct.some(c=>c.id===from))return;const t=Date.now()-S.startAt;if(t<0)return;
-  if(!match(g,H.track.title)){to(from,{t:'wrong'});return}
-  const tot=ms('guess'),first=!S.correct.length;let pts=Math.max(100,Math.round(1000*(tot-t)/tot));if(first)pts+=200;
-  const p=S.players.find(x=>x.id===from);if(!p)return;p.score+=pts;const d=S.players.find(x=>x.id===S.dj);if(d)d.score+=150;
-  S.correct.push({id:from,ms:t,pts,first});to(from,{t:'right',pts});push();
-  if(S.correct.length>=online().filter(x=>x.id!==S.dj).length){clearT();later(endRound,900)}}
-function endRound(){if(S.phase!=='play')return;clearT();bcast({t:'stop'});H.hidden.clear();
-  Object.assign(S,{phase:'reveal',mask:mask(),reveal:{title:H.track.title,artist:H.track.artist,cover:H.track.cover},endsAt:Date.now()+REVEAL_MS});push();later(nextRound,REVEAL_MS)}
+const mask=()=>H.chars.map((c,i)=>H.hidden.has(i)?'_':c).join('');const mask2=()=>H.chars2.map((c,i)=>H.hidden2.has(i)?'_':c).join('');
+function revealOne(){if(S.phase!=='play')return;let ch=false;if(H.rev<H.max&&H.hidden.size){H.hidden.delete(rnd([...H.hidden]));H.rev++;ch=true}if(H.rev2<H.max2&&H.hidden2.size){H.hidden2.delete(rnd([...H.hidden2]));H.rev2++;ch=true}if(ch){S.mask=mask();S.mask2=mask2();push()}}
+function guess(from,g){if(S.phase!=='play'||from===S.dj||!g)return;const t=Date.now()-S.startAt;if(t<0)return;
+  const p=S.players.find(x=>x.id===from);if(!p)return;let e=S.correct.find(c=>c.id===from);if(e&&e.song&&e.artist)return;
+  const fg=fold(g),tN=norm(H.track.title),aN=fold(H.track.artist);
+  let song=!(e&&e.song)&&(match(g,H.track.title)||(hasWords(fg,tN)&&hasWords(fg,aN)));
+  let art=!(e&&e.artist)&&(matchArtist(g,H.track.artist)||(hasWords(fg,tN)&&hasWords(fg,aN)));
+  if(!song&&!art){to(from,{t:'wrong'});return}
+  const tot=ms('guess'),base=Math.max(100,Math.round(1000*(tot-t)/tot));let pts=0,bonus=0,combo=0,firstSong=false;
+  if(!e){e={id:from,ms:t,pts:0,song:false,artist:false};S.correct.push(e);p.streak=(p.streak||0)+1;bonus=p.streak>=2?Math.min(300,50*(p.streak-1)):0;pts+=base+bonus;
+    const d=S.players.find(x=>x.id===S.dj);if(d)d.score+=150;
+    if(song&&art){combo=Math.round(base*.5)+150;pts+=combo}}
+  else{combo=Math.round(base*.5)+150;pts+=combo}
+  if(song&&!S.correct.some(c=>c.song)){firstSong=true;pts+=200}
+  if(song)e.song=true;if(art)e.artist=true;e.pts+=pts;p.score+=pts;
+  to(from,{t:'right',pts,song,artist:art,both:e.song&&e.artist,streak:p.streak,bonus,combo,first:firstSong});push();
+  if(online().filter(x=>x.id!==S.dj).every(x=>S.correct.some(c=>c.id===x.id&&c.song&&c.artist))){clearT();later(endRound,900)}}
+function endRound(){if(S.phase!=='play')return;clearT();bcast({t:'stop'});H.hidden.clear();H.hidden2.clear();
+  S.players.forEach(p=>{if(p.id!==S.dj&&!S.correct.some(c=>c.id===p.id))p.streak=0});
+  Object.assign(S,{phase:'reveal',mask:mask(),mask2:mask2(),reveal:{title:H.track.title,artist:H.track.artist,cover:H.track.cover},endsAt:Date.now()+REVEAL_MS});push();later(nextRound,REVEAL_MS)}
 function endGame(){clearT();bcast({t:'stop'});S.phase='end';S.dj=null;push()}
-function drop(id){conns.delete(id);if(!S)return;const p=S.players.find(x=>x.id===id);if(!p)return;
-  if(S.phase==='lobby'||S.phase==='end'){S.players=S.players.filter(x=>x!==p);push();return}
-  p.on=false;push();const on=online();if(on.length<2)return endGame();
-  if(id===S.dj&&S.phase==='pick')return nextRound();
-  if(S.phase==='play'){const need=on.filter(x=>x.id!==S.dj).map(x=>x.id);if(need.every(i=>S.correct.some(c=>c.id===i)))endRound()}}
+function drop(id){conns.delete(id);seen.delete(id);if(!S)return;const p=S.players.find(x=>x.id===id);if(!p)return;
+  S.players=S.players.filter(x=>x!==p);S.correct=(S.correct||[]).filter(c=>c.id!==id);
+  if(S.phase==='lobby'||S.phase==='end'){push();return}
+  if(online().length<2)return endGame();
+  if(id===S.dj&&S.phase==='pick'){push();return startPick()}
+  push();
+  if(S.phase==='play'&&online().filter(x=>x.id!==S.dj).every(x=>S.correct.some(c=>c.id===x.id&&c.song&&c.artist)))endRound()}
+setInterval(()=>{if(!isHost||!S)return;const n=Date.now();for(const [id,c] of conns){const t=seen.get(id)||n;if(n-t>20000){try{c.close()}catch{}drop(id)}}},3000);
 
 /* ===== Entrar / Criar / Sair ===== */
 function getName(){const n=($('#nm')?.value||'').trim().slice(0,16);if(!n){toast('Digite seu nome');$('#nm')?.focus();return''}store.set('tune.name',n);return n}
@@ -421,8 +459,8 @@ async function create(){const name=getName();if(!name)return;unlock();busy(true,
   try{let code='';for(let i=0;i<6&&!peer;i++){code=Array.from({length:5},()=>rnd(ALPH)).join('');try{peer=await openPeer(PREFIX+code)}catch(e){if(e.type!=='unavailable-id')throw e}}
     if(!peer)throw new Error('id');
     isHost=true;offset=0;me={id:peer.id,name};
-    S={code,host:me.id,phase:'lobby',players:[{id:me.id,name,pic:myPic,score:0,color:COLORS[0],on:true}],ci:1,turns:1,cfg:{pick:10,play:10,guess:15},round:0,total:0,dj:null,correct:[],reveal:null,mask:''};
-    peer.on('connection',c=>{c.on('open',()=>conns.set(c.peer,c));c.on('data',m=>hostIn(m,c.peer));c.on('close',()=>drop(c.peer));c.on('error',()=>drop(c.peer))});
+    S={code,host:me.id,phase:'lobby',players:[{id:me.id,name,pic:myPic,score:0,color:COLORS[0],on:true}],ci:1,turns:3,cfg:{pick:10,play:10,guess:15},round:0,total:0,dj:null,correct:[],reveal:null,mask:''};
+    peer.on('connection',c=>{c.on('open',()=>{conns.set(c.peer,c);seen.set(c.peer,Date.now())});c.on('data',m=>hostIn(m,c.peer));c.on('close',()=>drop(c.peer));c.on('error',()=>drop(c.peer))});
     peer.on('disconnected',()=>{try{if(!leaving)peer.reconnect()}catch{}});document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&peer&&peer.disconnected&&!leaving)peer.reconnect()}catch{}});
     history.replaceState(null,'','#'+code);push();
   }catch(e){console.error(e);toast(e&&(e.type==='lib'||e.type==='server')?netMsg(e):'Não foi possível criar a sala');reset()}busy(false)}
@@ -433,32 +471,33 @@ async function join(){const name=getName();if(!name)return;const code=($('#code'
       conn.on('close',()=>{if(!leaving&&S){toast('A sala foi encerrada');reset()}})});
   try{peer=await openPeer();me={id:peer.id,name};
     try{await attempt()}catch(e){if(e.type!=='ice')throw e;try{conn&&conn.close()}catch{}await attempt()}
-    conn.send({t:'join',name,pic:myPic});syncClock();history.replaceState(null,'','#'+code);
+    conn.send({t:'join',name,pic:myPic});syncClock();clearInterval(hbT);hbT=setInterval(()=>{if(conn&&conn.open)conn.send({t:'hb'});else clearInterval(hbT)},2500);history.replaceState(null,'','#'+code);
     setTimeout(()=>{if(conn&&!S&&!leaving){toast('A sala não respondeu. Tente de novo');reset()}},8000);
   }catch(e){console.error(e);toast(netMsg(e));reset()}busy(false)}
-function reset(){leaving=true;clearT();stopAudio();try{conn&&conn.close()}catch{}try{peer&&peer.destroy()}catch{}
+let hbT=0;
+function reset(){leaving=true;clearT();clearInterval(hbT);stopAudio();try{if(conn&&conn.open)conn.send({t:'bye'})}catch{}const oc=conn;setTimeout(()=>{try{oc&&oc.close()}catch{}},150);const op=peer;setTimeout(()=>{try{op&&op.destroy()}catch{}},200);
   peer=null;conn=null;conns.clear();isHost=false;S=null;offset=0;viewKey='';leaving=false;render()}
 function leave(){history.replaceState(null,'',location.pathname);reset()}
 
 /* ===== Jogador ===== */
-let lastPhase=null,lobbyN=null,prevCorrect=null,warnKey='',viewKey='',lastRound=-1,myRight=null,lastGuess=0,results=[],picked=false,myPick=null,qTok=0,qT=0,prevMask='';
+let lastPhase=null,lobbyN=null,prevCorrect=null,warnKey='',viewKey='',lastRound=-1,lastGuess=0,results=[],picked=false,myPick=null,qTok=0,qT=0,prevMask='',prevMask2='',lastRight=null;
+const mine=()=>S&&(S.correct||[]).find(c=>c.id===me.id);
 function wrong(){SFX.wrong();const f=$('#gf');if(!f)return;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');navigator.vibrate&&navigator.vibrate(12)}
-function right(pts){myRight=pts;SFX.coin();navigator.vibrate&&navigator.vibrate([12,50,12]);updGuess()}
-async function autoPick(){if(!S||S.dj!==me.id||S.phase!=='pick'||picked)return;let l=results;if(!l.length){try{l=await Music.top()}catch{l=[]}}if(l.length)pick(rnd(l))}
+function right(m){lastRight=m;SFX.coin();if(m.both)setTimeout(SFX.confirm,260);if(m.streak>=2)setTimeout(SFX.ding,m.both?520:260);navigator.vibrate&&navigator.vibrate([12,50,12])}
 function pick(t){if(picked||!t)return;picked=true;myPick=t;send({t:'pick',track:t})}
 
 /* ===== Views ===== */
 const players=()=>S?S.players:[];
 const byId=id=>players().find(p=>p.id===id);
-function keyOf(){if(!S)return 'home';return [S.phase,S.round,S.dj===me.id].join('|')}
+function keyOf(){if(!S)return 'home';return [S.phase,S.round,S.dj,S.dj===me.id].join('|')}
 function render(){const k=keyOf();if(k!==viewKey){viewKey=k;build()}update()}
 
 function build(){const v=$('#view');
-  if(S&&S.round!==lastRound){lastRound=S.round;myRight=null;results=[];picked=false;myPick=null;prevMask='';prevCorrect=null}
+  if(S&&(S.round+':'+S.dj)!==lastRound){lastRound=S.round+':'+S.dj;lastRight=null;results=[];picked=false;myPick=null;prevMask='';prevMask2='';prevCorrect=null}
   const ph=S?S.phase:'home';
   if(ph==='lobby'&&lastPhase!=='lobby'){lobbyN=null;SFX.join()}
   if(ph==='pick'){if(S.round===1&&lastPhase!=='reveal'){SFX.start();if(S.dj===me.id)setTimeout(SFX.turn,520)}else S.dj===me.id?SFX.turn():SFX.round()}
-  if(ph==='reveal')(myRight==null&&S.dj!==me.id?SFX.miss():SFX.reveal());
+  if(ph==='reveal')(!mine()&&S.dj!==me.id?SFX.miss():SFX.reveal());
   if(ph==='end'&&lastPhase!=='end'){const P=[...players()].sort((a,b)=>b.score-a.score);P[0]&&P[0].id===me.id?SFX.win():SFX.lose()}
   lastPhase=ph;
   if(!S||S.phase!=='play'&&S.phase!=='pick')stopVizSoon();
@@ -484,7 +523,7 @@ function vLobby(){return `
     <div class="hint" id="cpy">Toque para copiar o convite</div></div>
   <div><div class="lbl"><span>Jogadores</span><span id="pc"></span></div><div class="card list" id="plist"></div></div>
   <div><div class="lbl"><span>Tempos</span></div><div class="card list" id="cfg">${CFG.map(d=>`<div class="it cf"><span class="nm">${d.l}</span>${isHost?`<button class="stp" data-k="${d.k}" data-d="-1" aria-label="Diminuir">-</button>`:''}<b id="cv-${d.k}"></b>${isHost?`<button class="stp" data-k="${d.k}" data-d="1" aria-label="Aumentar">+</button>`:''}</div>`).join('')}</div></div>
-  ${isHost?`<div><div class="lbl"><span>Vezes como DJ</span><span id="tot"></span></div><div class="seg" id="seg"><span class="th"></span><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>`:''}
+  ${isHost?`<div><div class="lbl"><span>Rodadas</span><span id="tot"></span></div><div class="seg" id="seg"><span class="th"></span><button data-v="3">3</button><button data-v="6">6</button><button data-v="9">9</button></div></div>`:''}
   <div class="sp"></div>
   ${isHost?'<button class="btn p" id="start">Começar</button>':'<p class="wait"><span class="dots">Aguardando o host</span></p>'}
   <button class="btn t" id="leave">Sair</button>`}
@@ -500,8 +539,9 @@ function vWaitDj(){const d=byId(S.dj)||{name:'?',color:'#999'};return `
 
 function vPlay(){const dj=S.dj===me.id;return `
   <div class="stage"><canvas id="viz"></canvas><div id="count"></div></div>
-  ${dj?`<div class="card mine">${myPick?`<img src="${esc(myPick.cover)}" alt=""><div><b>${esc(myPick.title)}</b><small>${esc(myPick.artist)}</small></div>`:`<div><b>Escolhida automaticamente</b><small>O tempo acabou</small></div>`}</div>`:''}
-  <div class="tiles" id="tiles"></div>
+  ${dj&&myPick?`<div class="card mine"><img src="${esc(myPick.cover)}" alt=""><div><b>${esc(myPick.title)}</b><small>${esc(myPick.artist)}</small></div></div>`:''}
+  <div class="tl2"><span class="lb" id="lb1">MÚSICA</span><div class="tiles" id="tiles"></div></div>
+  <div class="tl2"><span class="lb" id="lb2">CANTOR</span><div class="tiles sm" id="tiles2"></div></div>
   <div class="card list cl" id="clist"></div>
   <div class="sp"></div>
   ${dj?'':'<div class="gw" id="gw"></div>'}`}
@@ -544,27 +584,30 @@ function showRes(l){const r=$('#res');if(!r||picked)return;results=l;r.innerHTML
 function update(){if(!S)return;
   if(!$('#top').hidden){$('#rnd').textContent=`Rodada ${S.round} de ${S.total}`;
     const P=[...players()].sort((a,b)=>b.score-a.score),live=S.phase==='pick'||S.phase==='play';
-    $('#chips').innerHTML=P.map(p=>`<div class="chip ${p.on?'':'off'} ${p.id===me.id?'me':''}">${av(p)}<span>${esc(p.name)}</span><b>${p.score}</b>${live&&p.id===S.dj?NOTE:''}</div>`).join('')}
+    $('#chips').innerHTML=P.map(p=>`<div class="chip ${p.id===me.id?'me':''}">${av(p)}<span>${esc(p.name)}</span><b>${p.score}</b>${fire(p.streak)}${live&&p.id===S.dj?NOTE:''}</div>`).join('')}
   if(S.phase==='lobby'){const P=players(),pl=$('#plist');if(lobbyN!=null&&P.length>lobbyN)SFX.join();else if(lobbyN!=null&&P.length<lobbyN)SFX.part();lobbyN=P.length;
     if(pl)pl.innerHTML=P.map(p=>`<div class="it">${av(p)}<span class="nm">${esc(p.name)}</span>${p.id===S.host?'<span class="tag">Host</span>':''}${p.id===me.id?'<span class="tag">Você</span>':''}</div>`).join('');
     const pc=$('#pc');if(pc)pc.textContent=P.length;
-    const th=$('#seg .th');if(th)th.style.transform=`translateX(${(S.turns-1)*100}%)`;
-    const tot=$('#tot');if(tot)tot.textContent=`${S.turns*P.length} rodadas`;
+    const th=$('#seg .th');if(th)th.style.transform=`translateX(${Math.max(0,TURNS.indexOf(S.turns))*100}%)`;
+    const tot=$('#tot');if(tot)tot.textContent='DJ alterna entre todos';
     CFG.forEach(d=>{const v=$('#cv-'+d.k);if(v)v.textContent=S.cfg[d.k]+' s';document.querySelectorAll(`.stp[data-k="${d.k}"]`).forEach(b=>b.disabled=+b.dataset.d<0?S.cfg[d.k]<=Math.max(d.min,d.k==='guess'?S.cfg.play:0):S.cfg[d.k]>=d.max)});
     const st=$('#start');if(st){st.disabled=P.length<2;st.textContent=P.length<2?'Esperando jogadores':'Começar'}}
   if(S.phase==='play'){updTiles();updGuess()}
   if(S.phase==='play'||S.phase==='reveal')updCorrect()}
-function updTiles(){const el=$('#tiles');if(!el||S.mask===prevMask)return;const old=[...prevMask],m=[...S.mask];let idx=0;if(old.length)SFX.blip();
-  el.classList.toggle('sm',m.length>18);
-  el.innerHTML=S.mask.split(' ').map(w=>{const out=`<span class="w">${[...w].map((c,j)=>{const i=idx+j,nw=old.length&&old[i]==='_'&&c!=='_';return c==='_'?'<i class="tl"></i>':/[\p{L}\p{N}]/u.test(c)?`<i class="tl on${nw?' nw':''}">${esc(c)}</i>`:`<i class="pn">${esc(c)}</i>`}).join('')}</span>`;idx+=[...w].length+1;return out}).join('');
-  prevMask=S.mask}
-function updGuess(){const g=$('#gw');if(!g)return;
-  if(myRight!=null){if(!g.querySelector('.got'))g.innerHTML=`<div class="got">${pxs(IC.ok,2)}Acertou <b>+${myRight}</b></div>`;return}
-  if(!g.querySelector('form')){g.innerHTML=`<form class="guess" id="gf"><input id="gi" class="field" placeholder="Nome da música" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="send" aria-label="Enviar">${pxs(IC.up,3)}</button></form>`;
-    $('#gf').addEventListener('submit',e=>{e.preventDefault();const i=$('#gi'),v=i.value.trim();if(!v||myRight!=null||Date.now()-lastGuess<300)return;lastGuess=Date.now();send({t:'guess',g:v});i.value='';i.focus()});
-    if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('#gi')?.focus(),80)}}
+function updTiles(){const a=paintTiles($('#tiles'),S.mask,prevMask,18),b=paintTiles($('#tiles2'),S.mask2||'',prevMask2,0);if((a||b)&&(prevMask||prevMask2))SFX.blip();prevMask=S.mask;prevMask2=S.mask2||'';
+  const e=mine(),l1=$('#lb1'),l2=$('#lb2');if(l1){l1.classList.toggle('ok',!!(e&&e.song));l1.innerHTML='MÚSICA'+(e&&e.song?' '+pxs(IC.ok,1):'')}if(l2){l2.classList.toggle('ok',!!(e&&e.artist));l2.innerHTML='CANTOR'+(e&&e.artist?' '+pxs(IC.ok,1):'')}}
+function paintTiles(el,mk,prev,big){if(!el||mk===prev)return false;const old=[...prev],m=[...mk];let idx=0;
+  if(big)el.classList.toggle('sm',m.length>big);
+  el.innerHTML=mk.split(' ').map(w=>{const out=`<span class="w">${[...w].map((c,j)=>{const i=idx+j,nw=old.length&&old[i]==='_'&&c!=='_';return c==='_'?'<i class="tl"></i>':/[\p{L}\p{N}]/u.test(c)?`<i class="tl on${nw?' nw':''}">${esc(c)}</i>`:`<i class="pn">${esc(c)}</i>`}).join('')}</span>`;idx+=[...w].length+1;return out}).join('');return true}
+function updGuess(){const g=$('#gw');if(!g)return;const e=mine()||{};
+  if(e.song&&e.artist){if(!g.querySelector('.got'))g.innerHTML=`<div class="got">${pxs(IC.ok,2)}Acertou tudo <b>+${e.pts}</b></div>`;return}
+  if(!g.querySelector('form')){g.innerHTML=`<div class="gs" id="gs"></div><form class="guess" id="gf"><input id="gi" class="field" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="send" aria-label="Enviar">${pxs(IC.up,3)}</button></form>`;
+    $('#gf').addEventListener('submit',ev=>{ev.preventDefault();const i=$('#gi'),v=i.value.trim();const m=mine();if(!v||(m&&m.song&&m.artist)||Date.now()-lastGuess<300)return;lastGuess=Date.now();send({t:'guess',g:v});i.value='';i.focus()});
+    if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('#gi')?.focus(),80)}
+  const i=$('#gi'),ph=e.song?'Agora o nome do cantor':e.artist?'Agora o nome da música':'Nome da música ou do cantor';if(i&&i.placeholder!==ph)i.placeholder=ph;
+  const gs=$('#gs'),h=e.song||e.artist?`<span class="${e.song?'ok':''}">Música${e.song?' ✓':''}</span><span class="${e.artist?'ok':''}">Cantor${e.artist?' ✓':''}</span>${e.pts?`<span class="ok">+${e.pts}</span>`:''}`:'';if(gs&&gs.innerHTML!==h)gs.innerHTML=h}
 function updCorrect(){const el=$('#clist');if(!el)return;const c=S.correct||[];if(prevCorrect!=null&&c.length>prevCorrect&&c[c.length-1].id!==me.id)SFX.ding();prevCorrect=c.length;
-  el.innerHTML=c.map(x=>{const p=byId(x.id)||{name:'?',color:'#999'};return `<div class="it">${av(p)}<span class="nm">${esc(p.name)}</span><span class="ms">${secs(x.ms)}</span><span class="pts">+${x.pts}</span></div>`}).join('');
+  el.innerHTML=c.filter(x=>byId(x.id)).map(x=>{const p=byId(x.id);return `<div class="it">${av(p)}<span class="nm">${esc(p.name)}</span>${fire(p.streak)}<span class="tg">${x.song?'<span class="tag">Música</span>':''}${x.artist?'<span class="tag">Cantor</span>':''}</span><span class="pts">+${x.pts}</span></div>`}).join('');
   const n=$('#none');if(n)n.textContent=c.length?'':'Ninguém acertou'}
 
 /* ===== Timers e visualizador (pixel) ===== */
@@ -588,12 +631,12 @@ function tick(){requestAnimationFrame(tick);if(!S)return;const t=now(),g=id=>doc
   if(S.phase==='pick'){const f=clamp((S.endsAt-t)/ms('pick')),b=g('bar'),s=g('secs');if(b)clipBar(b,f);if(s){const v=String(Math.ceil(Math.max(0,S.endsAt-t)/1000));if(s.textContent!==v){s.textContent=v;if(+v<=3&&+v>0&&!picked)SFX.warn()}}}
   else if(S.phase==='play'){const pre=S.startAt-t,el=t-S.startAt,cn=g('count');
     if(cn){const v=pre>0?String(Math.ceil(pre/1000)):'';if(cn.textContent!==v){if(v)SFX.tick();else if(cn.textContent)SFX.go();cn.textContent=v}cn.classList.toggle('on',pre>0)}
-    const left=Math.ceil((S.endsAt-t)/1000),wk=S.round+':'+left;if(pre<=0&&left<=3&&left>0&&wk!==warnKey&&myRight==null&&S.dj!==me.id){warnKey=wk;SFX.warn()}
+    const left=Math.ceil((S.endsAt-t)/1000),wk=S.round+':'+left;if(pre<=0&&left<=3&&left>0&&wk!==warnKey&&!(mine()&&mine().song&&mine().artist)&&S.dj!==me.id){warnKey=wk;SFX.warn()}
     const grace=el>=PLAY_MS,f=pre>0?1:grace?clamp(1-(el-PLAY_MS)/GRACE_MS):clamp(1-el/PLAY_MS);
     drawViz(f,grace,pre>0)}
   else if(S.phase==='reveal'){const b=g('bar');if(b)clipBar(b,(S.endsAt-t)/REVEAL_MS)}}
 
-$('#x').innerHTML=pxs(IC.x,2);$('#x').addEventListener('click',leave);
+$('#x').innerHTML=pxs(IC.x,2);let xArm=0;$('#x').addEventListener('click',()=>{const x=$('#x');if(x.classList.contains('arm')){clearTimeout(xArm);x.classList.remove('arm');leave();return}x.classList.add('arm');x.setAttribute('aria-label','Toque de novo para sair');toast('Toque no X de novo para sair');xArm=setTimeout(()=>{x.classList.remove('arm');x.setAttribute('aria-label','Sair')},3000)});
 /* ===== Configurações de som ===== */
 const volRow=(k,l)=>`<div class="it cf"><span class="nm">${l}</span><button class="stp nos" data-v="${k}" data-d="-1" aria-label="Diminuir ${l}">-</button><span class="vb" id="vb-${k}"></span><button class="stp nos" data-v="${k}" data-d="1" aria-label="Aumentar ${l}">+</button></div>`;
 const setEl=document.createElement('div');setEl.id='set';setEl.hidden=true;setEl.setAttribute('role','dialog');setEl.setAttribute('aria-label','Sons');
@@ -626,6 +669,7 @@ function para(ts){requestAnimationFrame(para);const dt=Math.min(64,ts-(plast||ts
   const nx=pcx+(ptx-pcx)*a,ny=pcy+(pty-pcy)*a;if(Math.abs(nx-pcx)<1e-4&&Math.abs(ny-pcy)<1e-4)return;pcx=nx;pcy=ny;
   for(let i=0;i<3;i++)NL[i].style.transform=`translate3d(${(-pcx*DEP[i]).toFixed(2)}px,${(-pcy*DEP[i]).toFixed(2)}px,0)`}
 requestAnimationFrame(para);
+addEventListener('pagehide',()=>{try{if(conn&&conn.open)conn.send({t:'bye'})}catch{}});
 addEventListener('beforeunload',e=>{if(isHost&&S&&S.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 render();requestAnimationFrame(tick);
 }
