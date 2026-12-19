@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tune</title>
 <meta name="description" content="Adivinhe a música com seus amigos.">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000" id="tcol">
+<script>try{document.documentElement.classList.toggle('dark',localStorage.getItem('tune.theme')!=='light')}catch(e){document.documentElement.classList.add('dark')}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23FF2D55'/%3E%3Cg fill='%23fff'%3E%3Crect x='14' y='26' width='6' height='12' rx='3'/%3E%3Crect x='24' y='18' width='6' height='28' rx='3'/%3E%3Crect x='34' y='22' width='6' height='20' rx='3'/%3E%3Crect x='44' y='28' width='6' height='8' rx='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:#F2F2F7;--card:#fff;--ink:#000;--ink2:rgba(60,60,67,.6);--ink3:rgba(60,60,67,.28);
 --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);--sep:rgba(60,60,67,.13);
 --acc:#FF2D55;--accs:rgba(255,45,85,.12);--ok:#34C759;
 --sh:none;--bev:inset 0 -4px 0 rgba(0,0,0,.08);--sunk:inset 0 4px 0 rgba(0,0,0,.07);
 --ease:cubic-bezier(.32,.72,0,1);
 font-family:"Pixelify Sans",ui-monospace,monospace;--s:4px}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#fff;--ink2:rgba(235,235,245,.6);--ink3:rgba(235,235,245,.28);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--sep:rgba(84,84,88,.45);--acc:#FF375F;--accs:rgba(255,55,95,.18);--ok:#30D158;--sh:none;--bev:inset 0 -4px 0 rgba(0,0,0,.35);--sunk:inset 0 4px 0 rgba(0,0,0,.35)}}
+@media all{:root.dark{color-scheme:dark;--bg:#000;--card:#1C1C1E;--ink:#fff;--ink2:rgba(235,235,245,.6);--ink3:rgba(235,235,245,.28);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--sep:rgba(84,84,88,.45);--acc:#FF375F;--accs:rgba(255,55,95,.18);--ok:#30D158;--sh:none;--bev:inset 0 -4px 0 rgba(0,0,0,.35);--sunk:inset 0 4px 0 rgba(0,0,0,.35)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#notes svg{animation:nfo var(--d) ease-in-out forwards!important}}
 @keyframes nfo{0%,100%{opacity:0}35%,65%{opacity:var(--o)}}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -40,7 +40,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 @keyframes nf{0%{opacity:0;transform:translateY(10px)}35%,65%{opacity:var(--o)}100%{opacity:0;transform:translateY(-10px)}}
 #bg{position:fixed;inset:0;background:center/cover;image-rendering:pixelated;opacity:0;transition:opacity .9s var(--ease);pointer-events:none;z-index:0}
 #bg.on{opacity:.16}
-@media (prefers-color-scheme:dark){#bg.on{opacity:.22}}
+.dark #bg.on{opacity:.22}
 #app{position:relative;z-index:1;max-width:460px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 18px)}
 #view{flex:1;display:flex;flex-direction:column}
 #view>*{flex:1;display:flex;flex-direction:column}
@@ -146,7 +146,8 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 .seg button{position:relative;z-index:1;font-weight:600;font-size:17px}
 .seg button:active{transform:none}
 .seg .th{--s:3px;position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);background:var(--card);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14);transition:transform .3s var(--ease)}
-@media (prefers-color-scheme:dark){.seg .th{background:#48484c}}
+.dark .seg .th{background:#48484c}
+.seg2{grid-template-columns:repeat(2,1fr)}.seg2 .th{width:calc((100% - 8px)/2)}
 .cf b{width:52px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 .stp{--s:3px;width:36px;height:36px;background:var(--fill2);font-size:22px;font-weight:700;display:grid;place-items:center;line-height:1;flex:none;padding-bottom:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
 .wait{text-align:center;color:var(--ink2);font-size:16px;padding:16px 0}
@@ -639,8 +640,11 @@ function tick(){requestAnimationFrame(tick);if(!S)return;const t=now(),g=id=>doc
 $('#x').innerHTML=pxs(IC.x,2);let xArm=0;$('#x').addEventListener('click',()=>{const x=$('#x');if(x.classList.contains('arm')){clearTimeout(xArm);x.classList.remove('arm');leave();return}x.classList.add('arm');x.setAttribute('aria-label','Toque de novo para sair');toast('Toque no X de novo para sair');xArm=setTimeout(()=>{x.classList.remove('arm');x.setAttribute('aria-label','Sair')},3000)});
 /* ===== Configurações de som ===== */
 const volRow=(k,l)=>`<div class="it cf"><span class="nm">${l}</span><button class="stp nos" data-v="${k}" data-d="-1" aria-label="Diminuir ${l}">-</button><span class="vb" id="vb-${k}"></span><button class="stp nos" data-v="${k}" data-d="1" aria-label="Aumentar ${l}">+</button></div>`;
-const setEl=document.createElement('div');setEl.id='set';setEl.hidden=true;setEl.setAttribute('role','dialog');setEl.setAttribute('aria-label','Sons');
-setEl.innerHTML=`<div class="shp"><div class="shh"><h2 class="h2">Sons</h2><button class="ic nos" id="setx" aria-label="Fechar">${pxs(IC.x,2)}</button></div><div class="card list">${volRow('fx','Efeitos')}${volRow('mus','Música')}</div></div>`;
+const setEl=document.createElement('div');setEl.id='set';setEl.hidden=true;setEl.setAttribute('role','dialog');setEl.setAttribute('aria-label','Configurações');
+setEl.innerHTML=`<div class="shp"><div class="shh"><h2 class="h2">Configurações</h2><button class="ic nos" id="setx" aria-label="Fechar">${pxs(IC.x,2)}</button></div><div><div class="lbl">Tema</div><div class="seg seg2" id="thm"><span class="th"></span><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div></div><div><div class="lbl">Sons</div><div class="card list">${volRow('fx','Efeitos')}${volRow('mus','Música')}</div></div></div>`;
+const isDark=()=>document.documentElement.classList.contains('dark');
+function drawTheme(){const th=setEl.querySelector('#thm .th');if(th)th.style.transform=`translateX(${isDark()?100:0}%)`;const m=$('#tcol');if(m)m.content=isDark()?'#000000':'#F2F2F7'}
+setEl.querySelector('#thm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.t==='dark';document.documentElement.classList.toggle('dark',d);store.set('tune.theme',d?'dark':'light');cols=null;drawTheme()});drawTheme();
 document.body.appendChild(setEl);
 function drawVol(){[['fx',SFX.getVol()],['mus',musVol]].forEach(([k,v])=>{const e=$('#vb-'+k);if(e)e.innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<Math.round(v*10)?'on':''}"></i>`).join('')+`<b>${Math.round(v*100)}%</b>`;setEl.querySelectorAll(`.stp[data-v="${k}"]`).forEach(b=>b.disabled=+b.dataset.d<0?v<=0:v>=1)})}
 const openSet=()=>{drawVol();setEl.hidden=false};const closeSet=()=>{if(setEl.hidden)return;setEl.hidden=true;SFX.back()};
@@ -650,7 +654,6 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
 ['snd','snd2'].forEach(id=>{const e=$('#'+id);e.innerHTML=pxs(IC.gear,2);e.addEventListener('click',openSet)});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.matches('.nos'))return;SFX.init();
   if(b.matches('.pic,.stp,.seg button'))SFX.select();else if(b.matches('#leave,#x'))SFX.back();else if(b.matches('.ri'))SFX.confirm();else SFX.click()},{passive:true});
-matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>{cols=null});
 if(ART.logo){const l=document.querySelector('link[rel=icon]');if(l)l.href=ART.logo}
 /* notas de fundo + paralaxe */
 const NB=['....##..|....###.|....#.##|....#..#|....#...|....#...|.####...|#####...|#####...|.###....','..######|..######|..#....#|..#....#|..#....#|###..###|###.####|###.####|.#....##','....#|....#|....#|....#|....#|.####|#####|#####|.###.'];
