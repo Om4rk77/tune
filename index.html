@@ -19,7 +19,8 @@
 --ease:cubic-bezier(.32,.72,0,1);
 font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#fff;--ink2:rgba(235,235,245,.6);--ink3:rgba(235,235,245,.28);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--sep:rgba(84,84,88,.45);--acc:#FF375F;--accs:rgba(255,55,95,.18);--ok:#30D158;--sh:none}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#notes svg{animation:nfo var(--d) ease-in-out forwards!important}}
+@keyframes nfo{0%,100%{opacity:0}35%,65%{opacity:var(--o)}}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
 body{background:var(--bg);color:var(--ink);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -529,7 +530,7 @@ function spawnNote(first){const box=$('#notes');if(!box||document.hidden&&!first
   if(Math.random()<.35)s.classList.add('a');s.style.left=(Math.random()*94)+'vw';s.style.top=(Math.random()*92)+'vh';
   s.style.setProperty('--d',d+'s');s.style.setProperty('--o',s.classList.contains('a')?.13:.07);if(first)s.style.animationDelay=(-Math.random()*d*.6)+'s';
   s.addEventListener('animationend',()=>{s.remove();setTimeout(spawnNote,400+Math.random()*1800)});box.appendChild(s)}
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<7;i++)spawnNote(true);
+for(let i=0;i<7;i++)spawnNote(true);
 document.addEventListener('visibilitychange',()=>{const b=$('#notes');if(!document.hidden&&b&&b.childElementCount<6)for(let i=b.childElementCount;i<7;i++)spawnNote(true)});
 addEventListener('beforeunload',e=>{if(isHost&&S&&S.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
 render();requestAnimationFrame(tick);
