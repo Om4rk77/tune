@@ -328,7 +328,8 @@ function norm(t){return fold(clean(t))}
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const sim=(a,b)=>{if(!a||!b)return false;const x=a.replace(/ /g,''),y=b.replace(/ /g,'');if(x===y)return true;if(x.length<4)return false;const tol=x.length<7?1:x.length<14?2:Math.floor(x.length*.18);return lev(x,y)<=tol};
 const noArt=t=>t.replace(/^(the|a|o|os|as|el|la|los|las|le|les) /,'');
-function match(g,ans){const b=fold(g);if(!b)return false;return [norm(ans),fold(ans)].some(a=>a&&(sim(a,b)||sim(noArt(a),noArt(b))))}
+function tCands(ans){const c=new Set([norm(ans),fold(ans)]);String(ans||'').split(/\s*[:|–—\/\(\)\[\]]\s*|\s+-\s+/).forEach(x=>{const f=fold(x);if(f.replace(/ /g,'').length>=4)c.add(f)});c.delete('');return [...c]}
+function match(g,ans){const b=fold(g);if(!b)return false;return tCands(ans).some(a=>sim(a,b)||sim(noArt(a),noArt(b))||(a.startsWith(b+' ')&&b.replace(/ /g,'').length>=6&&b.length>=a.length*.6))}
 function matchArtist(g,art){const b=fold(g);if(!b)return false;const parts=[art,...String(art||'').split(/\s*(?:,|&|\/|\bx\b|\be\b|\band\b|\bfeat\.?|\bft\.?)\s*/i)].map(fold).filter(Boolean);return parts.some(a=>sim(a,b)||sim(noArt(a),noArt(b)))}
 function hasWords(h,n){return n&&(' '+h+' ').includes(' '+n+' ')}
 
@@ -484,8 +485,8 @@ function revealOne(){if(S.phase!=='play')return;let ch=false;if(H.rev<H.max&&H.h
 function guess(from,g){if(S.phase!=='play'||from===S.dj||!g)return;const t=Date.now()-S.startAt;if(t<0)return;
   const p=S.players.find(x=>x.id===from);if(!p)return;let e=S.correct.find(c=>c.id===from);if(e&&e.song&&e.artist)return;
   const fg=fold(g),tN=norm(H.track.title),aN=fold(H.track.artist);
-  let song=!(e&&e.song)&&(match(g,H.track.title)||(hasWords(fg,tN)&&hasWords(fg,aN)));
-  let art=!(e&&e.artist)&&(matchArtist(g,H.track.artist)||(hasWords(fg,tN)&&hasWords(fg,aN)));
+  let song=!(e&&e.song)&&(match(g,H.track.title)||(tCands(H.track.title).some(x=>hasWords(fg,x))&&hasWords(fg,aN)));
+  let art=!(e&&e.artist)&&(matchArtist(g,H.track.artist)||(tCands(H.track.title).some(x=>hasWords(fg,x))&&hasWords(fg,aN)));
   if(!song&&!art){to(from,{t:'wrong'});return}
   const tot=ms('guess'),base=Math.max(100,Math.round(1000*(tot-t)/tot));let pts=0,bonus=0,combo=0,firstSong=false;
   if(!e){e={id:from,ms:t,pts:0,song:false,artist:false};S.correct.push(e);p.streak=(p.streak||0)+1;bonus=p.streak>=2?Math.min(300,50*(p.streak-1)):0;pts+=base+bonus;
