@@ -448,10 +448,11 @@ function hostIn(m,from){if(!m||typeof m!=='object'||!S)return;seen.set(from,Date
   case 'again':if(from===me.id&&S.phase==='end'){S.players.forEach(x=>{x.score=0;x.streak=0});Object.assign(S,{phase:'lobby',round:0,total:0,dj:null,correct:[],reveal:null});push()}break;
   case 'pick':if(S.phase==='pick'&&from===S.dj&&m.track)beginPlay(m.track);break;
   case 'guess':guess(from,String(m.g||'').slice(0,80));break}}
-function startGame(){const on=online();if(on.length<2)return;on.forEach(p=>{p.score=0;p.streak=0});S.order=shuffle(on.map(p=>p.id));S.djPos=-1;S.total=S.turns;S.round=0;H.skips=0;H.used=new Set();nextRound()}
-function nextDj(){const n=S.order.length;for(let k=1;k<=n;k++){const i=(S.djPos+k)%n,id=S.order[i];if(S.players.some(p=>p.id===id)){S.djPos=i;return id}}return null}
-function nextRound(){clearT();if(online().length<2||S.round>=S.total)return endGame();S.round++;startPick()}
-function startPick(){clearT();if(online().length<2)return endGame();const dj=nextDj();if(!dj)return endGame();
+function startGame(){const on=online();if(on.length<2)return;on.forEach(p=>{p.score=0;p.streak=0});S.order=shuffle(on.map(p=>p.id));S.djPos=-1;S.total=S.turns;S.round=1;H.skips=0;H.used=new Set();startPick()}
+function nextDj(){const n=S.order.length,old=S.djPos;for(let k=1;k<=n;k++){const i=(old+k)%n,id=S.order[i];if(S.players.some(p=>p.id===id)){S.djPos=i;return {id,wrap:old>=0&&old+k>=n}}}return null}
+function nextRound(){clearT();startPick()}
+function startPick(){clearT();if(online().length<2)return endGame();const nd=nextDj();if(!nd)return endGame();if(nd.wrap){S.round++;if(S.round>S.total)return endGame()}const dj=nd.id;
+  const pres=S.order.filter(id=>S.players.some(p=>p.id===id));S.vez=pres.indexOf(dj)+1;S.vezN=pres.length;
   const r=S.round;Object.assign(S,{phase:'pick',dj,endsAt:Date.now()+ms('pick'),startAt:0,mask:'',mask2:'',correct:[],reveal:null});push();
   const bp=S.players.find(x=>x.id===dj);if(bp&&bp.bot)later(()=>botPick(dj,r),1600+Math.random()*2400);
   later(()=>{if(S.phase!=='pick'||S.round!==r||S.dj!==dj)return;const p=S.players.find(x=>x.id===dj);bcast({t:'skip',name:p?p.name:'O DJ'});
@@ -642,7 +643,7 @@ function bind(){const on=(id,ev,f)=>{const e=document.getElementById(id);e&&e.ad
 function showRes(l){const r=$('#res');if(!r||picked)return;results=l;r.innerHTML=l.length?l.map((t,i)=>`<button class="ri" data-i="${i}"><img src="${esc(t.cover)}" alt="" loading="lazy"><span class="rt"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span></button>`).join(''):'<p class="empty">Nada encontrado</p>'}
 
 function update(){if(curBot&&(!S||S.phase!=='lobby'||!byId(curBot))){bEl.hidden=true;curBot=null}if(!S)return;
-  if(!$('#top').hidden){$('#rnd').textContent=`Rodada ${S.round} de ${S.total}`;
+  if(!$('#top').hidden){$('#rnd').textContent=`Rodada ${S.round} de ${S.total}`+(S.vezN?` · Vez ${S.vez} de ${S.vezN}`:'');
     const P=[...players()].sort((a,b)=>b.score-a.score),live=S.phase==='pick'||S.phase==='play';
     $('#chips').innerHTML=P.map(p=>`<div class="chip ${p.id===me.id?'me':''}">${av(p)}<span>${esc(p.name)}</span><b>${p.score}</b>${fire(p.streak)}${live&&p.id===S.dj?NOTE:''}</div>`).join('')}
   if(S.phase==='lobby'){const P=players(),pl=$('#plist');if(lobbyN!=null&&P.length>lobbyN)SFX.join();else if(lobbyN!=null&&P.length<lobbyN)SFX.part();lobbyN=P.length;
@@ -650,7 +651,7 @@ function update(){if(curBot&&(!S||S.phase!=='lobby'||!byId(curBot))){bEl.hidden=
     const ab=$('#addbot');if(ab)ab.disabled=P.length>=12;
     const pc=$('#pc');if(pc)pc.textContent=P.length;
     const th=$('#seg .th');if(th)th.style.transform=`translateX(${Math.max(0,TURNS.indexOf(S.turns))*100}%)`;
-    const tot=$('#tot');if(tot)tot.textContent='DJ alterna entre todos';
+    const tot=$('#tot');if(tot)tot.textContent=`Todos são DJ ${S.turns}× · ${S.turns*P.length} músicas`;
     CFG.forEach(d=>{const v=$('#cv-'+d.k);if(v)v.textContent=S.cfg[d.k]+' s';document.querySelectorAll(`.stp[data-k="${d.k}"]`).forEach(b=>b.disabled=+b.dataset.d<0?S.cfg[d.k]<=Math.max(d.min,d.k==='guess'?S.cfg.play:0):S.cfg[d.k]>=d.max)});
     const st=$('#start');if(st){st.disabled=P.length<2;st.textContent=P.length<2?'Esperando jogadores':'Começar'}}
   if(S.phase==='play'){updTiles();updGuess()}
