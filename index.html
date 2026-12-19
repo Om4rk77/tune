@@ -72,7 +72,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 .it.off{opacity:.4}
 .bar{height:8px;background:repeating-linear-gradient(90deg,var(--fill2) 0 8px,transparent 8px 10px);flex:none}
 .bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--acc) 0 8px,transparent 8px 10px);will-change:clip-path}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-160%);background:var(--ink);color:var(--bg);padding:12px 18px 14px;font-size:16px;font-weight:500;z-index:9;transition:transform .5s var(--ease);white-space:nowrap;box-shadow:inset 0 -4px 0 rgba(128,128,128,.35)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-160%);background:var(--ink);color:var(--bg);padding:12px 18px 14px;font-size:16px;font-weight:500;z-index:9;transition:transform .5s var(--ease);width:max-content;max-width:calc(100vw - 32px);text-align:center;box-shadow:inset 0 -4px 0 rgba(128,128,128,.35)}
 #toast.on{transform:translate(-50%,0)}
 </style>
 </head>
@@ -239,7 +239,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 <div id="view"></div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" async onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script src="assets.js?v=6"></script>
 <script>
 {
@@ -269,7 +269,7 @@ const pxs=(b,k=2)=>{const r=b.split('|');return `<svg viewBox="0 0 ${r[0].length
 const IC={x:'#.....#|##...##|.##.##.|..###..|.##.##.|##...##|#.....#',up:'...#...|..###..|.#####.|##.#.##|...#...|...#...|...#...',ok:'.......##|......##.|##...##..|.##.##...|..###....|...#.....',srch:'.###....|#...#...|#...#...|#...#...|.####...|....##..|.....##.|......##',note:'..####|..#..#|..#..#|..#..#|###.##|###.##|.#..#.',on:'...#..#..|..##...#.|####.#..#|####.#..#|####.#..#|..##...#.|...#..#..',off:'...#.....|..##.....|####.#.#.|####..#..|####.#.#.|..##.....|...#.....',gear:'....###....|.##.###.##.|.#########.|..##...##..|###.....###|###.....###|###.....###|..##...##..|.#########.|.##.###.##.|....###....'};
 const NOTE=pxs(IC.note,2);
 let toastT=0;
-function toast(t){SFX.err();const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+function toast(t){SFX.err();const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),Math.max(2600,t.length*70))}
 
 /* ===== Texto / validação ===== */
 function clean(t){const s=String(t||'');const c=s.replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').replace(/\s+-\s+.*$/,'').replace(/\s+(feat|ft)\.?\s.*$/i,'').trim();return c||s.trim()}
@@ -342,7 +342,13 @@ function stopAudio(){playTok++;clearTimeout(stopT);audio.pause();const t=$('.tap
 let me={id:null,name:''},isHost=false,peer=null,conn=null,offset=0,S=null,H={t:[]},leaving=false,clockCb=null;
 const conns=new Map();
 const now=()=>Date.now()+offset;
-function openPeer(id){return new Promise((res,rej)=>{if(!window.Peer)return rej(new Error('peerjs'));let ok=false;const p=id?new Peer(id,{debug:0}):new Peer({debug:0});p.on('open',()=>{ok=true;res(p)});p.on('error',e=>{if(!ok){try{p.destroy()}catch{}rej(e)}})})}
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:'turn:eu-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'},{urls:'turn:us-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'};
+const err=(type,msg)=>Object.assign(new Error(msg||type),{type});
+async function waitPeerLib(){for(let i=0;i<50&&!window.Peer;i++)await new Promise(r=>setTimeout(r,200));if(!window.Peer)throw err('lib')}
+async function openPeer(id){await waitPeerLib();return new Promise((res,rej)=>{let ok=false;const p=id?new Peer(id,{debug:0,config:ICE}):new Peer({debug:0,config:ICE});
+  const t=setTimeout(()=>{if(!ok){try{p.destroy()}catch{}rej(err('server'))}},12000);
+  p.on('open',()=>{ok=true;clearTimeout(t);res(p)});p.on('error',e=>{if(!ok){clearTimeout(t);try{p.destroy()}catch{}rej(e)}})})}
+const netMsg=e=>{const t=e&&e.type;return t==='peer-unavailable'?'Sala não encontrada':t==='lib'||t==='server'||t==='network'||t==='server-error'||t==='socket-error'?'Sem conexão com o servidor. Tente de novo':t==='ice'?'Sua rede bloqueou a conexão. Tente outro Wi-Fi ou 4G':'Não foi possível entrar'}
 function onMsg(m){if(!m||typeof m!=='object')return;switch(m.t){
   case 'state':S=m.s;render();break;
   case 'pong':clockCb&&clockCb(m);break;
@@ -410,24 +416,26 @@ function drop(id){conns.delete(id);if(!S)return;const p=S.players.find(x=>x.id==
 
 /* ===== Entrar / Criar / Sair ===== */
 function getName(){const n=($('#nm')?.value||'').trim().slice(0,16);if(!n){toast('Digite seu nome');$('#nm')?.focus();return''}store.set('tune.name',n);return n}
-function busy(b){document.querySelectorAll('#create,#join').forEach(e=>e.disabled=b)}
-async function create(){const name=getName();if(!name)return;unlock();busy(true);
+function busy(b,which){document.querySelectorAll('#create,#join').forEach(e=>{e.disabled=b;if(!e.dataset.l)e.dataset.l=e.textContent;e.textContent=b&&e.id===which?'Conectando…':e.dataset.l})}
+async function create(){const name=getName();if(!name)return;unlock();busy(true,'create');
   try{let code='';for(let i=0;i<6&&!peer;i++){code=Array.from({length:5},()=>rnd(ALPH)).join('');try{peer=await openPeer(PREFIX+code)}catch(e){if(e.type!=='unavailable-id')throw e}}
     if(!peer)throw new Error('id');
     isHost=true;offset=0;me={id:peer.id,name};
     S={code,host:me.id,phase:'lobby',players:[{id:me.id,name,pic:myPic,score:0,color:COLORS[0],on:true}],ci:1,turns:1,cfg:{pick:10,play:10,guess:15},round:0,total:0,dj:null,correct:[],reveal:null,mask:''};
     peer.on('connection',c=>{c.on('open',()=>conns.set(c.peer,c));c.on('data',m=>hostIn(m,c.peer));c.on('close',()=>drop(c.peer));c.on('error',()=>drop(c.peer))});
-    peer.on('disconnected',()=>{try{if(!leaving)peer.reconnect()}catch{}});
+    peer.on('disconnected',()=>{try{if(!leaving)peer.reconnect()}catch{}});document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&peer&&peer.disconnected&&!leaving)peer.reconnect()}catch{}});
     history.replaceState(null,'','#'+code);push();
-  }catch(e){console.error(e);toast('Não foi possível criar a sala');reset()}busy(false)}
+  }catch(e){console.error(e);toast(e&&(e.type==='lib'||e.type==='server')?netMsg(e):'Não foi possível criar a sala');reset()}busy(false)}
 async function join(){const name=getName();if(!name)return;const code=($('#code').value||'').trim().toUpperCase();if(code.length!==5){toast('Código inválido');$('#code').focus();return}
-  unlock();busy(true);
-  try{peer=await openPeer();me={id:peer.id,name};
-    await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),10000);peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(t);rej(e)}});
-      conn=peer.connect(PREFIX+code,{reliable:true});conn.on('data',onMsg);conn.on('open',()=>{clearTimeout(t);res()});
+  unlock();busy(true,'join');
+  const attempt=()=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(err('ice')),12000);peer.on('error',e=>{if(e.type==='peer-unavailable'||e.type==='network'||e.type==='server-error'){clearTimeout(t);rej(e)}});
+      conn=peer.connect(PREFIX+code,{reliable:true});conn.on('data',onMsg);conn.on('open',()=>{clearTimeout(t);res()});conn.on('error',()=>{clearTimeout(t);rej(err('ice'))});
       conn.on('close',()=>{if(!leaving&&S){toast('A sala foi encerrada');reset()}})});
+  try{peer=await openPeer();me={id:peer.id,name};
+    try{await attempt()}catch(e){if(e.type!=='ice')throw e;try{conn&&conn.close()}catch{}await attempt()}
     conn.send({t:'join',name,pic:myPic});syncClock();history.replaceState(null,'','#'+code);
-  }catch(e){console.error(e);toast(e&&e.type==='peer-unavailable'?'Sala não encontrada':'Não foi possível entrar');reset()}busy(false)}
+    setTimeout(()=>{if(conn&&!S&&!leaving){toast('A sala não respondeu. Tente de novo');reset()}},8000);
+  }catch(e){console.error(e);toast(netMsg(e));reset()}busy(false)}
 function reset(){leaving=true;clearT();stopAudio();try{conn&&conn.close()}catch{}try{peer&&peer.destroy()}catch{}
   peer=null;conn=null;conns.clear();isHost=false;S=null;offset=0;viewKey='';leaving=false;render()}
 function leave(){history.replaceState(null,'',location.pathname);reset()}
