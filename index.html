@@ -291,7 +291,7 @@ const GEN=[{k:'top',l:'Mais tocadas'},
 {k:'hiphop',l:'Hip-Hop Gringo',a:[246791,525046,4495513,13,230,7543848,66,339209,5578942,165930,6853403,1194083]},
 {k:'rock',l:'Rock',a:[412,415,92,115,663,182,1182,892,416239,637,1,566,8691,15810]},
 {k:'anime',l:'Anime',a:[11446160,69128312,4726033,9973848,7174384,8623006,108153772,5289039,4407,5797990,121146382,8152202,5794305,2503,4485144,5960768,11386020]},
-{k:'rapanime',l:'Rap de Anime BR',a:[13641693,419401402,129051842,71165092,75116162,14031475,9447500,14144251,170098887,14329299,61154792,154042372,135344842,10497169,152980862,62312932,12359518,13590927,116516102,74771872]},
+{k:'rapanime',l:'Rap de Anime BR',a:[13641693,62312932,71165092,10497169,129051842,74680982,9447500,61154792,135344842,13590927,75116162,14031475,14329299,154042372,68506552,108427582,12359518,14144251,419401402,170098887,116577382,117481482,116516102,74771872,152980862,114949962,49118321]},
 {k:'kpop',l:'K-Pop',a:[6982223,10803980,13923487,161553,178008437,240582,113547672,9172904,126335112,168158797,153042292,1228100]},
 {k:'latino',l:'Latino',a:[10583405,5297021,4860761,3839,160,4937383,11289472,1424602,1166311,80365122]},
 {k:'eletronica',l:'Eletrônica',a:[1429841,542,12178,293585,3968561,7890702,4768753,434,4104927,4782876,407188]},
@@ -335,11 +335,11 @@ function hasWords(h,n){return n&&(' '+h+' ').includes(' '+n+' ')}
 /* ===== Música (Deezer) ===== */
 let jn=0;
 function jsonp(url){return new Promise((res,rej)=>{const cb='__dz'+(++jn)+Date.now();const s=document.createElement('script');const done=()=>{window[cb]=()=>{};s.remove()};const to=setTimeout(()=>{done();rej(new Error('timeout'))},8000);window[cb]=d=>{clearTimeout(to);done();res(d)};s.onerror=()=>{clearTimeout(to);done();rej(new Error('net'))};s.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.appendChild(s)})}
-const pack=d=>(d&&d.data||[]).filter(t=>t&&t.preview&&t.readable!==false).map(t=>({title:t.title_short||t.title||'',artist:(t.artist&&t.artist.name)||'',cover:(t.album&&(t.album.cover_small||t.album.cover_medium))||'',big:(t.album&&(t.album.cover_small||t.album.cover_medium))||'',preview:t.preview}));
+const pack=d=>(d&&d.data||[]).filter(t=>t&&t.preview&&t.readable!==false).map(t=>({title:t.title_short||t.title||'',artist:(t.artist&&t.artist.name)||'',cover:(t.album&&(t.album.cover_small||t.album.cover_medium))||'',big:(t.album&&(t.album.cover_small||t.album.cover_medium))||'',preview:t.preview,rank:t.rank|0}));
 const Music={
-  artistTop:async id=>pack(await jsonp('https://api.deezer.com/artist/'+(id|0)+'/top?limit=12')),
+  artistTop:async id=>pack(await jsonp('https://api.deezer.com/artist/'+(id|0)+'/top?limit=50')),
   search:async q=>pack(await jsonp('https://api.deezer.com/search?limit=25&q='+encodeURIComponent(q))),
-  top:async()=>pack(await jsonp('https://api.deezer.com/chart/0/tracks?limit=60'))
+  top:async()=>pack(await jsonp('https://api.deezer.com/chart/0/tracks?limit=100'))
 };
 
 /* ===== Áudio ===== */
@@ -455,8 +455,15 @@ function startPick(){clearT();if(online().length<2)return endGame();const dj=nex
   const bp=S.players.find(x=>x.id===dj);if(bp&&bp.bot)later(()=>botPick(dj,r),1600+Math.random()*2400);
   later(()=>{if(S.phase!=='pick'||S.round!==r||S.dj!==dj)return;const p=S.players.find(x=>x.id===dj);bcast({t:'skip',name:p?p.name:'O DJ'});
     H.skips=(H.skips||0)+1;if(H.skips>=online().length)return endGame();startPick()},ms('pick')+600)}
+const tcache={},tkey=t=>fold(t.title)+'|'+fold(t.artist),recent=(()=>{try{return JSON.parse(store.get('tune.recent')||'[]')}catch{return[]}})();
+const remember=t=>{const k=tkey(t);if(!recent.includes(k)){recent.push(k);if(recent.length>400)recent.splice(0,recent.length-400);store.set('tune.recent',JSON.stringify(recent))}};
+const wpick=(a,w)=>{const ws=a.map(w),tot=ws.reduce((x,y)=>x+y,0);let r=Math.random()*tot;for(let i=0;i<a.length;i++){r-=ws[i];if(r<=0)return a[i]}return a[a.length-1]};
+const listOf=k=>tcache[k]||(tcache[k]=(k==='top'?Music.top():Music.artistTop(k)).catch(e=>{delete tcache[k];throw e}));
 async function botTrack(p){const used=H.used||(H.used=new Set()),gs=(p.bot&&p.bot.g&&p.bot.g.length?p.bot.g:['top']);
-  for(let i=0;i<4;i++){try{const g=GEN.find(x=>x.k===rnd(gs))||GEN[0];const l=(g.a?await Music.artistTop(rnd(g.a)):await Music.top()).slice(0,g.a?10:40).filter(t=>!used.has(t.preview));if(l.length){const t=rnd(l);used.add(t.preview);return t}}catch{}}
+  for(let i=0;i<6;i++){try{const g=GEN.find(x=>x.k===rnd(gs))||GEN[0];let l;
+    if(g.a){const ids=g.a.filter(id=>id!==H.lastArt);const id=wpick(ids,x=>1/(1+.12*g.a.indexOf(x)));H.lastArt=id;l=await listOf(id)}else l=await listOf('top');
+    let c=l.filter(t=>!used.has(t.preview)&&!recent.includes(tkey(t)));if(c.length<3)c=l.filter(t=>!used.has(t.preview));if(!c.length)continue;
+    c=c.slice().sort((a,b)=>b.rank-a.rank).slice(0,35);const t=wpick(c,x=>Math.pow(Math.max(x.rank,1e4)/1e5,.7)+.3);used.add(t.preview);remember(t);return t}catch{}}
   const l=await Music.top();return rnd(l)}
 async function botPick(dj,r){if(S.phase!=='pick'||S.dj!==dj||S.round!==r)return;const p=S.players.find(x=>x.id===dj);if(!p)return;
   let t=null;try{t=await botTrack(p)}catch{}if(t&&S.phase==='pick'&&S.dj===dj&&S.round===r)beginPlay(t)}
