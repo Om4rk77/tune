@@ -230,7 +230,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="assets.js?v=5"></script>
+<script src="assets.js?v=6"></script>
 <script>
 {
 /* ===== Config ===== */
@@ -250,7 +250,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const ini=n=>esc(([...String(n||'?')][0]||'?').toUpperCase());
-const ART=window.TUNE_ART||{av:[]},AVN=['Neve','Vulcão','Oceano','Floresta','Crepúsculo'];
+const ART=window.TUNE_ART||{av:[]},AVN=['Rosa','Azul','Menta','Lavanda','Laranja'];
 const pic=v=>Math.min(AVN.length-1,Math.max(0,v|0));
 const av=(p,cls='')=>ART.av[p.pic]!=null&&ART.av[p.pic]?`<img class="av ${cls}" src="${ART.av[p.pic]}" alt="">`:`<span class="av ${cls}" style="background:${esc(p.color)}">${ini(p.name)}</span>`;
 let myPic=pic(store.get('tune.pic')||Math.floor(Math.random()*5));
