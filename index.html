@@ -106,7 +106,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:40px 0}
 .logo{width:112px;height:112px;margin-bottom:12px;animation:bob 3.2s steps(2) infinite}
 @keyframes bob{50%{transform:translateY(-4px)}}
-.pics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.pics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .pic{position:relative;aspect-ratio:1;opacity:.55;transition:opacity .2s,transform .25s var(--ease)}
 .pic img{width:100%;height:100%}
 .pic::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px var(--acc),inset 0 0 0 6px rgba(0,0,0,.25);opacity:0;transition:opacity .2s}
@@ -225,7 +225,7 @@ img.av{object-fit:cover;image-rendering:pixelated;background:var(--fill)}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="assets.js"></script>
+<script src="assets.js?v=5"></script>
 <script>
 {
 /* ===== Config ===== */
@@ -245,10 +245,10 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const ini=n=>esc(([...String(n||'?')][0]||'?').toUpperCase());
-const ART=window.TUNE_ART||{av:[]},AVN=['Neve','Vulcão','Oceano','Floresta','Crepúsculo','Lua cheia'];
+const ART=window.TUNE_ART||{av:[]},AVN=['Neve','Vulcão','Oceano','Floresta','Crepúsculo'];
 const pic=v=>Math.min(AVN.length-1,Math.max(0,v|0));
 const av=(p,cls='')=>ART.av[p.pic]!=null&&ART.av[p.pic]?`<img class="av ${cls}" src="${ART.av[p.pic]}" alt="">`:`<span class="av ${cls}" style="background:${esc(p.color)}">${ini(p.name)}</span>`;
-let myPic=pic(store.get('tune.pic')||Math.floor(Math.random()*6));
+let myPic=pic(store.get('tune.pic')||Math.floor(Math.random()*5));
 const secs=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
 const pxs=(b,k=2)=>{const r=b.split('|');return `<svg viewBox="0 0 ${r[0].length} ${r.length}" width="${r[0].length*k}" height="${r.length*k}" shape-rendering="crispEdges" aria-hidden="true">${r.map((row,y)=>[...row].map((c,x)=>c==='#'?`<rect x="${x}" y="${y}" width="1" height="1" fill="currentColor"/>`:'').join('')).join('')}</svg>`};
 const IC={x:'#.....#|##...##|.##.##.|..###..|.##.##.|##...##|#.....#',up:'...#...|..###..|.#####.|##.#.##|...#...|...#...|...#...',ok:'.......##|......##.|##...##..|.##.##...|..###....|...#.....',srch:'.###....|#...#...|#...#...|#...#...|.####...|....##..|.....##.|......##',note:'..####|..#..#|..#..#|..#..#|###.##|###.##|.#..#.'};
@@ -407,7 +407,7 @@ function build(){const v=$('#view');
 function vHome(){return `
   <div class="hero">${ART.logo?`<img class="logo" src="${ART.logo}" alt="">`:''}<h1 class="h1">Tune</h1><p class="sub">Ouça um trecho. Acerte primeiro.</p></div>
   <form class="stack" id="hf" autocomplete="off">
-    ${ART.av.length?`<div class="pics" id="pics" role="radiogroup" aria-label="Avatar">${ART.av.map((src,i)=>`<button type="button" class="pic${i===myPic?' on':''}" data-i="${i}" role="radio" aria-checked="${i===myPic}" aria-label="${AVN[i]}"><img src="${src}" alt=""></button>`).join('')}</div><p class="picn" id="picn">${AVN[myPic]}</p>`:''}
+    ${ART.av.length?`<div><div class="lbl">Foto de perfil</div><div class="pics" id="pics" role="radiogroup" aria-label="Foto de perfil">${ART.av.slice(0,AVN.length).map((src,i)=>`<button type="button" class="pic${i===myPic?' on':''}" data-i="${i}" role="radio" aria-checked="${i===myPic}" aria-label="${AVN[i]}"><img src="${src}" alt=""></button>`).join('')}</div></div>`:''}
     <input id="nm" class="field" placeholder="Seu nome" maxlength="16" value="${esc(store.get('tune.name'))}" enterkeyhint="next">
     <button class="btn p" id="create" type="button">Criar sala</button>
     <p class="or">ou entre com um código</p>
@@ -459,7 +459,7 @@ function vEnd(){const P=[...players()].sort((a,b)=>b.score-a.score),top=[P[1],P[
 
 function bind(){const on=(id,ev,f)=>{const e=document.getElementById(id);e&&e.addEventListener(ev,f)};
   on('create','click',create);
-  on('pics','click',e=>{const b=e.target.closest('.pic');if(!b)return;myPic=pic(b.dataset.i);store.set('tune.pic',myPic);document.querySelectorAll('.pic').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-checked',o)});$('#picn').textContent=AVN[myPic]});
+  on('pics','click',e=>{const b=e.target.closest('.pic');if(!b)return;myPic=pic(b.dataset.i);store.set('tune.pic',myPic);document.querySelectorAll('.pic').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-checked',o)})});
   on('hf','submit',e=>{e.preventDefault();join()});
   on('code','input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
   on('leave','click',leave);
