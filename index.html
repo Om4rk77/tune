@@ -461,7 +461,7 @@ const wpick=(a,w)=>{const ws=a.map(w),tot=ws.reduce((x,y)=>x+y,0);let r=Math.ran
 const listOf=k=>tcache[k]||(tcache[k]=(k==='top'?Music.top():Music.artistTop(k)).catch(e=>{delete tcache[k];throw e}));
 async function botTrack(p){const used=H.used||(H.used=new Set()),gs=(p.bot&&p.bot.g&&p.bot.g.length?p.bot.g:['top']);
   for(let i=0;i<6;i++){try{const g=GEN.find(x=>x.k===rnd(gs))||GEN[0];let l;
-    if(g.a){const ids=g.a.filter(id=>id!==H.lastArt);const id=wpick(ids,x=>1/(1+.12*g.a.indexOf(x)));H.lastArt=id;l=await listOf(id)}else l=await listOf('top');
+    if(g.a){const ids=g.a.filter(id=>id!==H.lastArt);const id=wpick(ids,x=>Math.pow(1+.25*g.a.indexOf(x),-1.5));H.lastArt=id;l=await listOf(id)}else l=await listOf('top');
     let c=l.filter(t=>!used.has(t.preview)&&!recent.includes(tkey(t)));if(c.length<3)c=l.filter(t=>!used.has(t.preview));if(!c.length)continue;
     c=c.slice().sort((a,b)=>b.rank-a.rank).slice(0,35);const t=wpick(c,x=>Math.pow(Math.max(x.rank,1e4)/1e5,.7)+.3);used.add(t.preview);remember(t);return t}catch{}}
   const l=await Music.top();return rnd(l)}
